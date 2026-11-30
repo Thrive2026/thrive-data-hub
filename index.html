@@ -3743,6 +3743,13 @@ async function refreshStaffingData(){
 // the row's full current field set into something embeddable in an onclick attribute.
 function encRow(s){return btoa(unescape(encodeURIComponent(JSON.stringify(s))));}
 function decRow(enc){return JSON.parse(decodeURIComponent(escape(atob(enc))));}
+// FIX (11/30/26): the duplicate-row buttons compared the row on screen to the saved row with an
+// exact JSON match. The row on screen has gender/city/county/zip/program filled in for display
+// (seedDefaults, on load), and the saved row may not have those fields at all, so the match never
+// succeeded and every click said "Couldn't find that exact row anymore". Compare with those
+// display-only fields left out and keys in a fixed order. Still refuses on 0 or 2+ matches.
+const ROW_FP_SKIP=new Set(['gender','city','county','zip','program']);
+function rowFp(s){const o={};Object.keys(s||{}).filter(k=>!ROW_FP_SKIP.has(k)).sort().forEach(k=>{o[k]=s[k];});return JSON.stringify(o);}
 
 // Status rules card on Staff & Settings (11/18/26). Read-only summary; "Edit" opens the boxes.
 function statusRulesCard(){
@@ -9724,7 +9731,7 @@ async tgSRow(enc){
   try{target=decRow(enc);}catch(e){showSaveError('Could not read that row — refresh the page and try again.');return;}
   const prevStaff=S.staff;
   const base=await freshStaff();
-  const matches=base.filter(s=>JSON.stringify(s)===JSON.stringify(target));
+  const tfp=rowFp(target);const matches=base.filter(s=>rowFp(s)===tfp);
   if(matches.length===0){showSaveError(`Couldn't find that exact row anymore — it may have already been changed. Refresh and try again.`);return;}
   if(matches.length>1){showSaveError(`Found ${matches.length} identical rows for ${target.fn} ${target.ln} — can't tell them apart safely. Edit a field (like the region) on one of them first so they differ, then try again.`);return;}
   const idx=base.indexOf(matches[0]);
@@ -9771,7 +9778,7 @@ async delSRow(enc){
   try{target=decRow(enc);}catch(e){showSaveError('Could not read that row — refresh the page and try again.');return;}
   const prevStaff=S.staff;
   const base=await freshStaff();
-  const matches=base.filter(s=>JSON.stringify(s)===JSON.stringify(target));
+  const tfp=rowFp(target);const matches=base.filter(s=>rowFp(s)===tfp);
   if(matches.length===0){showSaveError(`Couldn't find that exact row anymore — it may have already been changed. Refresh and try again.`);return;}
   if(matches.length>1){showSaveError(`Found ${matches.length} identical rows for ${target.fn} ${target.ln} — can't tell them apart safely. Edit a field on one of them first so they differ, then try again.`);return;}
   const staff=matches[0];
