@@ -1,6 +1,6 @@
 # Thrive Data & Staff Hub
 
-*Updated 11/12/26.*
+*Updated 12/2/26.*
 
 A single-file app (`index.html`) that holds the shared staff roster and the central data uploads for the Thrive Tools ecosystem. It runs as a static site on Render and redeploys automatically from this repo's `main` branch.
 
@@ -65,6 +65,17 @@ Billable hours, caseload, outreach % and engagement % are now computed in this h
 - **Checked against the old reports (11/9/26):** hours matched the 10/10–10/23 report exactly for 66 of 73 staff. The differences were notes released after that report was run. Engagement flags matched for 93–99% of clients, with misses from late-released notes.
 - **UKG** (PTO and overtime) isn't part of this. The hubs don't use PTO today.
 
+## Weekly hours for the Community Hub (added 12/2/26)
+
+Sarah's decision: the Community Hub shows **last week's** billable hours, not the two-week pay period.
+
+- **Weeks run Monday to Sunday** and are stored under the Sunday, the same weeks and keys as caseload and engagement. Saved as `hoursWk` on each person, with `_hwk = {start, wd}` on the week (`wd` = workdays with holidays taken out).
+- **Same billable rule** as the pay-period hours. Weekend notes count toward the week they fall in.
+- **The last 8 weeks** are recomputed on every Notes upload, Renewals upload or **↻ Recompute now**. A week with a gap in the notes on file is skipped and cleared.
+- **Pay-period `hours` is still computed** for the Director Hub and the other hubs. Only the Community Hub switched to weekly.
+- **Community Hub goals:** 26 hours a week full time and 13 part time, or half of a person's own pay-period target. Holiday weeks are scaled by workdays ÷ 5. The Productivity (UKG) column was removed from the Community Hub because UKG time comes per pay period. The monthly Outreach & Engagement section shows complete months only.
+- **After deploying:** click **↻ Recompute now** once. Until then the Community Hub shows "—" for Hours.
+
 ## UKG time: PTO, overtime and Productivity % (added 11/11/26)
 
 Upload both UKG "Calculated Time Summary" reports for the same pay period together, using the **⏱ UKG Time** box on Enter Data: *Community Productivity Report* and *Total Hours for Vlookup - Community Productivity Report*. Emily sends both every other Monday.
@@ -121,6 +132,7 @@ The top of **Enter Data** is now a checklist of every file that still has to be 
 - The `thrive-hub` landing page (Data & Staff Hub tile)
 - The Director Hub
 - The BH Linkage Hub (Optum referral upload link)
+
 
 
 
