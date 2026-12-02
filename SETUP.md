@@ -99,7 +99,7 @@ The **Late Notes 2026 workbook** isn't needed anymore. Its upload box has been r
 
 - Peer support notes only (H0038, H0038 GT, H0038 HM).
 - "Hours late starting the note" = **Created Date minus Start Note By Date**. Over 48 hours counts as late.
-- Grouped by session date into Saturday–Friday weeks, stored under the Friday (as the old "10.24-10.30" tabs were).
+- Grouped by session date into Monday–Sunday weeks, stored under the Sunday (changed 12/2/26 from Saturday–Friday so late notes cover the same days as hours and engagement). The first recompute after that change clears the old Friday-keyed weekly counts; pay-period late notes (`ppLate`) are unchanged.
 - Each note keeps its hours late in the notes pool as `l`. A note that hasn't been started yet can't be judged; it's counted on a later upload, because the last 8 weeks are recalculated every time.
 - Notes uploaded before 11/9/26 don't have this field, so earlier weeks are skipped until a Notes export covering them is re-uploaded.
 - **Check after deploying:** compare the calculated week of 10/24–10/30 with the "10.24-10.30" tab of the old workbook. On 11/9/26 the formula matched the workbook's own columns, but no Notes export covering that week was on hand for a person-by-person check.
