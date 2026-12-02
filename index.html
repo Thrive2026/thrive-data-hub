@@ -5933,6 +5933,36 @@ async function crCompute({pool, snapshots, resolveStaff, hash, todayISO, hoursSt
       out.out7 = {asOf:maxD, caseloadAsOf:latest, days:R.outreachDays, byStaff:by};
     }
   }
+
+  // ── Billable hours, weekly (Mon–Sun, keyed by the Sunday) — added 12/2/26, Sarah's decision ──
+  // The Community Hub shows LAST WEEK's hours against a weekly goal (26 FT / 13 PT, or half of a
+  // person's own pay-period target), on the same Mon–Sun weeks and Sunday keys as caseload and
+  // engagement. Same billable rule as the pay-period hours above. Saved as hoursWk (+ _hwk on the
+  // week) so the other hubs, which read `hours`, keep showing pay periods unchanged. Doesn't need a
+  // Renewals snapshot. wd = workdays in the week with holidays taken out, for the goal.
+  out.hoursWk = {}; out.gaps.hoursWk = [];
+  {
+    const td = new Date(todayISO+'T00:00:00Z');
+    const dow = td.getUTCDay();
+    const lastSun = crAddDays(todayISO, -(dow===0?7:dow));
+    const wkOld = [];
+    for(let i=0;i<CR_LOOKBACK_WEEKS;i++){
+      const we = crAddDays(lastSun, -7*i), ws = crAddDays(we, -6);
+      const label = `Weekly hours ${ws} – ${we}`;
+      if(minD > ws || maxD < we){ if(i===0) out.skipped.push(`${label}: notes on file don't cover the whole week`); continue; }
+      { const miss = crMissingWeekdays(daySet, ws, we); if(miss.length){ gapNote('Weekly hours', ws, we, miss); out.gaps.hoursWk.push(we); continue; } }
+      const inW = rows.filter(r=>r.d>=ws && r.d<=we);
+      const prod = inW.filter(r=>crIsProductive(r.code));
+      const noMin = prod.filter(r=>typeof r.m!=='number');
+      if(noMin.length > Math.max(2, prod.length*0.02)){ wkOld.push(ws); continue; }
+      const mins = {};
+      inW.forEach(r=>{ const id=staffOf(r.by); if(id==null || (hoursStaff && !hoursStaff.has(id))) return; mins[id]=(mins[id]||0) + (crIsProductive(r.code) && typeof r.m==='number' ? r.m : 0); });
+      const per = {};
+      Object.entries(mins).forEach(([id,v])=>{ per[id] = Math.round(v/60*100)/100; });
+      if(Object.keys(per).length){ out.hoursWk[we] = {per, start:ws, wd:crWorkdaysIn(ws,we)}; out.computed.push(label); }
+    }
+    if(wkOld.length) out.skipped.push(`Weekly hours: ${wkOld.length} week${wkOld.length!==1?'s':''} (from ${wkOld.sort()[0]}) need a Notes export re-uploaded that covers them`);
+  }
   return out;
 }
 
@@ -6054,6 +6084,8 @@ async function recomputeCommunityFromRaw(opts){
     (res.gaps||{hours:[]}).hours.forEach(k=>clearFields(k, ['hours','ppLate']));
     (res.gaps||{late:[]}).late.forEach(k=>clearFields(k, ['lateNotes','lateOther','conc'], '_lnImported'));
     (res.gaps||{caseload:[]}).caseload.forEach(k=>clearFields(k, ['caseload','outreach','engagement']));
+    (res.gaps.hoursWk||[]).forEach(k=>clearFields(k, ['hoursWk'], '_hwk'));
+    const wKeys = Object.keys(res.hoursWk||{});
     // Pay period to date (11/16/26): drop any earlier to-date numbers, then write the current ones.
     let tdChanged = false;
     Object.keys(S.pd||{}).forEach(k=>{
@@ -6077,10 +6109,12 @@ async function recomputeCommunityFromRaw(opts){
       cc.skipped.forEach(x=>res.skipped.push(x));
       if(ccMonths.length){ tdChanged = true; res.clientMonths = ccMonths; }
     }catch(e){ console.warn('[crClientCounts]', e); }
-    if((cleared || tdChanged) && !(hKeys.length || cKeys.length || lKeys.length || ppKeys.length)) await sv('p', S.pd);
+    if((cleared || tdChanged) && !(hKeys.length || cKeys.length || lKeys.length || ppKeys.length || wKeys.length)) await sv('p', S.pd);
     if(ccMonths.length) recordImport('courts_billing', {row_count:ccMonths.reduce((a,k)=>a+Object.keys(S.pd[k]||{}).length,0), period_label:ccMonths.slice().sort().pop(), data_through:ccMonths.slice().sort().pop(), source_filename:'computed from Pimsy Notes (all notes)'});
-    if(hKeys.length || cKeys.length || lKeys.length || ppKeys.length){
+    if(hKeys.length || cKeys.length || lKeys.length || ppKeys.length || wKeys.length){
       S.pd = S.pd || {};
+      // Weekly hours (12/2/26): replace the whole week so a re-attributed note doesn't leave an old number.
+      wKeys.forEach(k=>{ const w = res.hoursWk[k]; S.pd[k] = S.pd[k]||{}; Object.values(S.pd[k]).forEach(rec=>{ if(rec && typeof rec==='object') delete rec.hoursWk; }); Object.entries(w.per).forEach(([id,h])=>{ S.pd[k][id] = {...(S.pd[k][id]||{}), hoursWk:h}; }); S.pd[k]._hwk = {start:w.start, wd:w.wd}; });
       // Pay-period late notes (11/16/26): replace the whole period so someone whose notes were re-attributed doesn't keep an old count.
       ppKeys.forEach(k=>{ S.pd[k] = S.pd[k]||{}; Object.values(S.pd[k]).forEach(rec=>{ if(rec && typeof rec==='object') delete rec.ppLate; }); Object.entries(res.ppLate[k]).forEach(([id,v])=>{ S.pd[k][id] = {...(S.pd[k][id]||{}), ppLate:v}; }); });
       hKeys.forEach(k=>{ S.pd[k] = S.pd[k]||{}; Object.entries(res.hours[k]).forEach(([id,h])=>{ S.pd[k][id] = {...(S.pd[k][id]||{}), hours:h}; }); });
@@ -6099,6 +6133,7 @@ async function recomputeCommunityFromRaw(opts){
     const t=document.createElement('div');
     const lines = [];
     if(hKeys.length) lines.push(`✓ Billable hours updated for ${hKeys.length} period${hKeys.length!==1?'s':''} (latest ending ${hKeys.slice().sort().pop()})`);
+    if(wKeys.length) lines.push(`✓ Weekly hours (Mon–Sun) updated for ${wKeys.length} week${wKeys.length!==1?'s':''} (latest ending ${wKeys.slice().sort().pop()})`);
     if(lKeys.length) lines.push(`✓ Late notes updated for ${lKeys.length} week${lKeys.length!==1?'s':''} (latest ending ${lKeys.slice().sort().pop()})`);
     if(cKeys.length) lines.push(`✓ Caseload & engagement updated for ${cKeys.length} week${cKeys.length!==1?'s':''} (latest ending ${cKeys.slice().sort().pop()})`);
     if(res.clientMonths && res.clientMonths.length) lines.push(`✓ Clients & billable encounters (all notes) updated for ${res.clientMonths.length} month${res.clientMonths.length!==1?'s':''}`);
