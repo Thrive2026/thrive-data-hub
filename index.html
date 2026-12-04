@@ -3370,13 +3370,50 @@ function tbdg(due,done){if(done)return`<span class="bdg" style="background:#C8E6
 function dueCellText(r){return ThriveRenewals.dueCellText(r);}
 // ── Renewal reminder email (mailto — recipient left blank since peer supporters have no email on file;
 // the manager's email is CC'd since that IS on file) ──
-function renEmailUrl(r){
+// 12/4/26 — one message builder for both buttons: Email opens it in the mail app, Copy text shows the
+// same message in an editable box with Copy all (same pattern as the Flagged Notes Tracker).
+function renMsg(r){
   const d=Math.ceil((new Date(r.dueDate)-new Date())/86400000);
   const when=d<0?`${Math.abs(d)} days OVERDUE`:d===0?'due today':`due in ${d} days`;
   const mgrEmail=r.manager&&MGR[r.manager]?MGR[r.manager].email:'';
   const subject=`Renewal Reminder — ${r.clientId}${r.peerSupporter?' ('+r.peerSupporter+')':''}`;
   const body=`Hi${r.peerSupporter?' '+r.peerSupporter.split(' ')[0]:''},\n\nThis is a reminder that the following renewal needs attention:\n\nClient ID: ${r.clientId}\nRenewal Type: ${r.renewalType}\nDue Date: ${r.dueDate} (${when})${r.notes?'\nNotes: '+r.notes:''}\n\nPlease complete this in Pimsy as soon as possible.\n\nReach out to ${r.manager&&MGR[r.manager]?MGR[r.manager].full:'your manager'} with any questions.\n\nThanks,\nBrandon`;
-  return `mailto:?${mgrEmail?'cc='+encodeURIComponent(mgrEmail)+'&':''}subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return {subject, body, cc:mgrEmail};
+}
+function renEmailUrl(r){
+  const m=renMsg(r);
+  return `mailto:?${m.cc?'cc='+encodeURIComponent(m.cc)+'&':''}subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+}
+function renBtns(r){
+  const b='font-size:10px;padding:2px 7px;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700;margin-right:4px;display:inline-block';
+  return `<a href="${renEmailUrl(r)}" title="Email a renewal reminder" style="${b};background:#EDE9FE;color:#5B21B6;border:1px solid #C4B5FD;text-decoration:none">✉ Email</a><button onclick="renCopy(${r.id})" title="Show the reminder so you can copy all or part of it" style="${b};background:#fff;color:#3e4a78;border:1px solid #cdc4b2">Copy text</button>`;
+}
+function renCopy(id){
+  const r=(S.renewals||[]).find(x=>x.id===id); if(!r) return;
+  const m=renMsg(r);
+  const old=document.getElementById('renCopyBox'); if(old) old.remove();
+  const ov=document.createElement('div'); ov.id='renCopyBox';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(26,40,97,.35);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML=`<div style="background:#fff;border-radius:10px;max-width:560px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:inherit">
+    <div style="font-weight:700;font-size:14px;color:#1a2861;margin-bottom:4px">Renewal reminder — ${xe(r.clientId)}</div>
+    <div style="font-size:11px;color:#8089a8;margin-bottom:8px">Edit if needed, then Copy all and paste it into Teams, a text, or an email.${m.cc?' Manager: '+xe(m.cc):''}</div>
+    <textarea id="renCopyText" style="width:100%;height:260px;font-family:inherit;font-size:12.5px;line-height:1.5;padding:10px;border:1px solid #cdc4b2;border-radius:6px;resize:vertical;box-sizing:border-box"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;align-items:center">
+      <span id="renCopyMsg" style="font-size:11px;color:#1B5E20;font-weight:600;margin-right:auto"></span>
+      <button class="btn-g" style="font-size:11px" id="renCopyClose">Close</button>
+      <button class="btn-n" style="font-size:11px" id="renCopyAll">Copy all</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const ta=document.getElementById('renCopyText'); ta.value=m.subject+'\n\n'+m.body;
+  const close=()=>ov.remove();
+  ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
+  document.getElementById('renCopyClose').onclick=close;
+  document.getElementById('renCopyAll').onclick=async()=>{
+    const msg=document.getElementById('renCopyMsg');
+    try{ await navigator.clipboard.writeText(ta.value); msg.textContent='✓ Copied'; }
+    catch(e){ ta.focus(); ta.select(); try{ document.execCommand('copy'); msg.textContent='✓ Copied'; }catch(e2){ msg.textContent='Press Ctrl+C to copy'; } }
+  };
+  ta.focus();
 }
 function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
@@ -3534,7 +3571,7 @@ function mgrV(mgr){
   const lateColor=lat===0?'#059669':lat<3?'#D97706':'#DC2626';
   const tileGrid='display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px';
   const tiles=[{l:'Billable Hours',v:hrs>0?Math.round(hrs):'—',c:info.c},{l:'Total Caseload',v:cas>0?cas:'—',c:info.c},{l:'Avg Engagement',v:avgEng>0?avgEng+'%':'—',c:engColor},{l:'Avg Outreach',v:avgOut>0?avgOut+'%':'—',c:outColor},{l:'Late Notes',v:lat,c:lateColor}];
-  const renRows=mR.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate)).map(r=>{const cs=gCS(r);return`<tr style="background:${cs.bg};border-bottom:1px solid ${cs.bd}"><td style="font-family:monospace;font-size:11px;color:#3e4a78">${xe(r.clientId)}</td><td style="font-weight:500;color:#1a2861">${xe(r.peerSupporter||'—')}</td><td style="font-size:12px">${r.renewalType}</td><td style="font-weight:600;color:${cs.fg}">${dueCellText(r)}</td><td>${tbdg(r.dueDate)}</td><td style="white-space:nowrap"><a href="${renEmailUrl(r)}" title="Email a renewal reminder" style="font-size:10px;padding:2px 7px;background:#EDE9FE;color:#5B21B6;border:1px solid #C4B5FD;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700;text-decoration:none;margin-right:4px;display:inline-block">✉</a><button onclick="H.dR(${r.id})" style="font-size:10px;padding:2px 7px;background:rgba(255,255,255,0.7);color:#1B5E20;border:1px solid #6EE7B7;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700">✓</button></td></tr>`;}).join('');
+  const renRows=mR.sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate)).map(r=>{const cs=gCS(r);return`<tr style="background:${cs.bg};border-bottom:1px solid ${cs.bd}"><td style="font-family:monospace;font-size:11px;color:#3e4a78">${xe(r.clientId)}</td><td style="font-weight:500;color:#1a2861">${xe(r.peerSupporter||'—')}</td><td style="font-size:12px">${r.renewalType}</td><td style="font-weight:600;color:${cs.fg}">${dueCellText(r)}</td><td>${tbdg(r.dueDate)}</td><td style="white-space:nowrap">${renBtns(r)}<button onclick="H.dR(${r.id})" style="font-size:10px;padding:2px 7px;background:rgba(255,255,255,0.7);color:#1B5E20;border:1px solid #6EE7B7;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700">✓</button></td></tr>`;}).join('');
   const tCards=mT.map(t=>{return`<div style="padding:11px;border-radius:8px;margin-bottom:7px;background:${t.priority==='High'?'#FFFBEB':'#F9FAFB'};border:1px solid ${t.priority==='High'?'#FCD34D':'#E5E7EB'}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="flex:1"><div style="font-weight:700;font-size:14px;color:#1a2861;margin-bottom:3px">${xe(t.title)}</div>${t.desc?`<div style="font-size:12px;color:#3e4a78;margin-top:3px">${xe(t.desc)}</div>`:''}</div><select onchange="H.uT(${t.id},this.value)" style="font-size:11px;padding:4px 7px;border-radius:5px;border:1px solid #cdc4b2;font-family:inherit;background:${t.status==='Completed'?'#C8E6C9':t.status==='In Progress'?'#DBEAFE':'#fff'}"><option${t.status==='Open'?' selected':''}>Open</option><option${t.status==='In Progress'?' selected':''}>In Progress</option><option${t.status==='Completed'?' selected':''}>Completed</option></select></div></div></div>`;}).join('');
   const supML=curMonthLabel();const supStaff=mS.filter(s=>supNeedsFor(s).length>0);
   let supDone=0,supTotal=0;supStaff.forEach(s=>supNeedsFor(s).forEach(c=>{supTotal++;if(supComplete(s,c,supML))supDone++;}));
@@ -3578,7 +3615,7 @@ function renV(){
       <td>${tbdg(r.dueDate,r.status==='Completed')}</td>
       <td style="font-size:10px;color:${cs.fg};font-weight:700">${cs.l}</td>
       <td style="white-space:nowrap">
-        <a href="${renEmailUrl(r)}" title="Email a renewal reminder" style="font-size:10px;padding:2px 7px;background:#EDE9FE;color:#5B21B6;border:1px solid #C4B5FD;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700;text-decoration:none;margin-right:4px;display:inline-block">✉</a>
+        ${renBtns(r)}
         <button onclick="H.tgR(${r.id})" style="font-size:10px;padding:2px 7px;background:${r.status==='Completed'?'#F3F4F6':'#C8E6C9'};color:${r.status==='Completed'?'#6B7280':'#1B5E20'};border:none;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700;margin-right:4px">${r.status==='Completed'?'Reopen':'✓ Done'}</button>
         <button onclick="H.remR(${r.id})" title="Client no longer on caseload" style="font-size:10px;padding:2px 7px;background:#FEE2E2;color:#991B1B;border:none;border-radius:4px;cursor:pointer;font-family:inherit;font-weight:700">Remove</button>
       </td>
@@ -4053,7 +4090,7 @@ function modH(){
           <div style="max-height:140px;overflow:auto;margin-bottom:8px">${newKeys.sort().map(k=>{const m=bf[k];return `<div>${xe(m.period)} — Initiated ${m.kpi.initiated}, U5 ${m.kpi.u5}, U7 ${m.kpi.u7}, U9 ${m.kpi.u9}, Revenue $${m.kpi.revenue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>`;}).join('')}</div>
           ${skipKeys.length?`<div style="font-weight:600;color:#8089a8">⚠️ Already on file, will skip (${skipKeys.length}):</div><div style="font-size:11px;color:#8089a8">${skipKeys.sort().map(k=>xe(bf[k].period)).join(', ')} — these already have a richer snapshot from a real monthly upload; backfilling would only downgrade them.</div>`:''}
         </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn-g" style="font-size:11px" onclick="M.prevNotes=null;H.om('data');">Cancel</button><button class="btn-n" style="font-size:11px" onclick="H.commitNotes()">Confirm Backfill</button></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn-g" style="font-size:11px" onclick="M.prevNotes=null;H.om('data');">Cancel</button>${notesConfirmBtn('Confirm Backfill')}</div>
       </div>`;
       })():(()=>{
         const lk=M.prevNotes.linkage, ct=M.prevNotes.courts;
@@ -4084,7 +4121,7 @@ function modH(){
             ${m.unmatched.length?`<div style="font-size:11px;color:#8089a8;max-height:60px;overflow:auto">Unmatched: ${m.unmatched.slice(0,20).map(xe).join(', ')}${m.unmatched.length>20?'…':''}</div>`:''}
           </div>`;}).join(''):(ct.parseError?`<div style="color:#a52d6d">${xe(ct.parseError)}</div>`:'<div style="color:#8089a8">No Courts/Jail rows found in this file.</div>')}
         </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn-g" style="font-size:11px" onclick="M.prevNotes=null;H.om('data');">Cancel</button><button class="btn-n" style="font-size:11px" onclick="H.commitNotes()">Confirm Import (${lkMonths.length + ctMonths.length} month-records)</button></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn-g" style="font-size:11px" onclick="M.prevNotes=null;H.om('data');">Cancel</button>${notesConfirmBtn(`Confirm Import (${lkMonths.length + ctMonths.length} month-records)`)}</div>
       </div>`;
       })()):''}
     </div>
@@ -6719,6 +6756,15 @@ async function dhscSave(kind){
   }catch(e){ DHSC[kind] = null; showSaveError(`Manager Scorecard ${DHSC_LABEL[kind]} didn’t save: ${e.message} Upload the file again to retry.`); }
   dhscRefresh();
 }
+// 12/4/26 — Pimsy Notes Confirm waits for the Manager Scorecard copy. That copy is read on its own
+// (10–30 s) and commitNotes() only saves it if it's ready, so clicking early silently skipped it.
+// The button stays disabled until the 📊 Manager Scorecard line (or its note) appears; dhscRefresh()
+// re-renders the panel when it does.
+function notesScorecardBusy(){ return !!(DHSC.notes && DHSC.notes.busy); }
+function notesConfirmBtn(label){
+  if(notesScorecardBusy()) return `<button class="btn-n" style="font-size:11px;opacity:.55;cursor:wait" disabled title="Wait for the 📊 Manager Scorecard line above">Waiting for 📊 Manager Scorecard…</button>`;
+  return `<button class="btn-n" style="font-size:11px" onclick="H.commitNotes()">${label}</button>`;
+}
 function dhscFile(kind, input){ const f=input.files&&input.files[0]; input.value=''; if(f) dhscSlot(kind, f, false); }
 // Preview block. `rider` = shown under another upload's preview (no buttons of its own).
 function dhscPreview(kind, rider){
@@ -8297,7 +8343,25 @@ function parseLinkageNotesExport(rows){
   const colDate=idx('Service Date'), colBy=idx('Performed By'), colCode=idx('Billing Code'),
         colIns=idx('Insurance Co.'), colClient=idx('Client #'), colDiv=idx('Division'),
         colNote=idx('Note #'), colMin=idx('Duration in Minutes'),
-        colStartBy=idx('Start Note By Date'), colCreated=idx('Created Date');
+        colStartBy=idx('Start Note By Date'), colCreated=idx('Created Date'),
+        colRfrF=idx('Released For Review'), colRfr=idx('Released For Review Date');
+  // 12/4/26 — Released For Review date as a wall-clock "YYYY-MM-DDTHH:MM" stamp (same format as the
+  // Manager Scorecard's `rf`). Saved on every note in the raw pool as `r`, for every program, so
+  // sync_pimsy_note_numbers() can fill pimsy_released_at for Hospital, Linkage, Courts and Jail too,
+  // not only Community. Only set when the Released For Review box is checked.
+  function rfrStamp(row){
+    if(colRfr<0) return undefined;
+    if(colRfrF>=0 && !/^(true|yes|y|1)$/i.test(String(row[colRfrF]==null?'':row[colRfrF]).trim()) && row[colRfrF]!==true) return undefined;
+    const v=row[colRfr]; if(v==null||v==='') return undefined;
+    const p2=n=>String(n).padStart(2,'0');
+    if(typeof v==='string'){ const m=v.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/); if(m) return `${m[1]}-${m[2]}-${m[3]}T${p2(m[4]||0)}:${m[5]||'00'}`; }
+    // parseXlsxNamedSheets() turns date cells into a Date at UTC midnight (time of day dropped), so
+    // read it in UTC and keep the date only. The Manager Scorecard copy, which keeps the time, still
+    // supplies the exact time for Community notes (see sync_pimsy_note_numbers step 2).
+    if(v instanceof Date){ if(isNaN(v)) return undefined; return `${v.getUTCFullYear()}-${p2(v.getUTCMonth()+1)}-${p2(v.getUTCDate())}`; }
+    const d=toDT(v); if(!d) return undefined;
+    return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}T${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+  }
   // Full date+time (not floored to the day) — for "hours late starting the note", added 11/9/26.
   function toDT(v){
     if(v==null||v==='') return null;
@@ -8355,6 +8419,7 @@ function parseLinkageNotesExport(rows){
       note: colNote>=0 ? String(row[colNote]||'') : '',
       min: (colMin>=0 && row[colMin]!=null && row[colMin]!=='' && !isNaN(+row[colMin])) ? +row[colMin] : undefined,
       late: (()=>{ if(colStartBy<0||colCreated<0) return undefined; const a=toDT(row[colStartBy]), b=toDT(row[colCreated]); return (a&&b) ? Math.round((b-a)/360000)/10 : undefined; })(),
+      rfr: rfrStamp(row),
     });
   }
   // A Notes export commonly spans several months (confirmed against real files: one covered
@@ -8385,6 +8450,7 @@ function parseLinkageNotesExport(rows){
         pool[key] = {d:r.date.toISOString(), b:r.by, c:r.code, i:r.ins, cl:r.client, v:r.div};
         if(typeof r.min==='number') pool[key].m = r.min; // 11/9/26 — billable hours from raw notes (see crCompute)
         if(typeof r.late==='number') pool[key].l = r.late; // 11/9/26 — hours late starting the note (Created − Start Note By), for Late Notes
+        if(r.rfr) pool[key].r = r.rfr; // 12/4/26 — Released For Review date, every program (see rfrStamp)
       });
       rawRowsByMonth[snap.periodKey] = pool;
     }
@@ -10661,6 +10727,7 @@ async delSRow(enc){
   },
   commitNotes(){
     const p = M.prevNotes; if(!p || p.error) return;
+    if(notesScorecardBusy()){ alert('Still reading the file for the Manager Scorecard. Wait for the 📊 Manager Scorecard line, then click Confirm.'); return; }
     if(DHSC.notes && DHSC.notes.apply) dhscSave('notes');
     if(p.backfill){
       // Historical backfill — only fills in months that don't already have a real (richer)
