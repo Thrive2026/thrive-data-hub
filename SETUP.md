@@ -51,6 +51,18 @@ Each post-cutover month in `linkage_history` also gets `nonBk.converted` and `no
 - **Data requests** use the signed-in person's own login rather than the public key, so the hub is ready for the appdata lockdown.
 - **Crisis Center staff** are view-only here. Their records are edited in the Crisis Center hub (decision 9/23/26).
 
+## Consistency pass (12/7/26)
+
+- **Upload Data is its own page.** The sidebar now reads Upload Data, Staff & Settings, Managers & Directors, Data Catalog. Upload Data opens as a full page (checklist on top, upload boxes below) instead of a pop-up. The yellow **↑ Upload Data** button in the top bar goes there too and is hidden while you're on it.
+- **Managers & Directors.** The one list every hub uses for team names, managers, directors, emails and colors now lives in the Supabase table `program_leaders` (main project). This hub, Community, Courts, Provider Match, the Director Hub and the Clinical Director Hub all read it through `https://thrive-hub.onrender.com/shared/thrive-leaders.js`. The built-in `MGR`/`DIR` lists are gone from this page.
+  - To edit: open **Managers & Directors**, click **Unlock Roster Editing**, change a row and click **Save**. Use **Add a manager or director** at the bottom for someone new.
+  - Keys (Brian, Cara, …) can't be renamed, because staff records point to them. To replace someone, add the new person and untick **Active** on the old one. Nobody is deleted.
+  - Only org-wide reviewers can save (the table's own rules), and every signed-in hub user can read it.
+  - A change shows in every hub the next time that hub loads.
+  - If the list can't be read, the page stops with an error instead of falling back to an old copy.
+- **Feedback button** in the top bar, as in every hub (writes to `ecosystem_feedback`).
+- **Org name** is Thrive Peer Recovery Services throughout.
+
 ## Community hours and engagement from raw data (added 11/9/26)
 
 Billable hours, caseload, outreach % and engagement % are now computed in this hub from uploads you already make. The **Productivity workbook** and the **Caseload Engagement report** are no longer needed. Both upload boxes have been removed, here and in Community Hub. Enter Data now shows an "Automatic — nothing to upload" card with how current the hours and engagement data are, plus **↻ Recompute now**.
@@ -118,7 +130,7 @@ The top of **Enter Data** is now a checklist of every file that still has to be 
 - **Clinical roster and targets** for Clinical Goals come from the shared `clinical_targets` row. The built-in list here had old targets that were being saved into `director_clinweekly`.
 - **Browser storage.** Only the staff roster, productivity numbers, upload freshness, supervision checkmarks and view choices are kept in the browser. Renewals, tasks, staff notes, hospital outcomes and Linkage data stay in memory only, and copies saved by older versions are deleted on load.
 - **Look and feel:** standard sign-in card, account menu, and a ☰ menu on phones (the sidebar used to disappear on phones with no way to open it).
-- **Still built in (follow-up):** the `MGR`/`DIR` manager and director list (names and emails, used to label teams), `EDIT_ALLOWLIST`, and `MANAGER_STAFF` inside the Klip parser. `MANAGER_STAFF` is the fallback for attributing former staff's billing. Before removing it, confirm every former staff member is still on the roster as Inactive.
+- **Still built in (follow-up):** `EDIT_ALLOWLIST`, and `MANAGER_STAFF` inside the Klip parser. (The `MGR`/`DIR` list moved to the shared `program_leaders` table on 12/7/26; see below.) `MANAGER_STAFF` is the fallback for attributing former staff's billing. Before removing it, confirm every former staff member is still on the roster as Inactive.
 
 ## Unknown class columns on the P&L by Class (12/7/26)
 

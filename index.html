@@ -5,11 +5,11 @@
   FIX (BUG-28, 9/4): banner read "THRIVE COMMUNITY HUB", a copy-paste leftover from cloning
   Community Hub's file to start this one -- the title tag below always said "Thrive Data &
   Staff Hub" correctly, so this was cosmetic (source-reading confusion only), not a runtime bug.
-  CONFIDENTIAL & PROPRIETARY — (c) 2026 Thrive Peer Support. All rights reserved.
+  CONFIDENTIAL & PROPRIETARY — (c) 2026 Thrive Peer Recovery Services. All rights reserved.
   This file and its contents (code, structure, workflows, and data models) are
-  the proprietary property of Thrive Peer Support, intended solely for internal
+  the proprietary property of Thrive Peer Recovery Services, intended solely for internal
   use by authorized Thrive personnel. Do not copy, distribute, or disclose
-  outside Thrive Peer Support without authorization.
+  outside Thrive Peer Recovery Services without authorization.
   ============================================================================
 -->
 <html lang="en">
@@ -18,6 +18,7 @@
 <title>Thrive Data & Staff Hub</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://thrive-hub.onrender.com/shared/thrive-account-menu.js"></script>
+<script src="https://thrive-hub.onrender.com/shared/thrive-leaders.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -146,6 +147,8 @@ main{padding:24px 32px 60px;max-width:1500px}
 .mbg{position:fixed;inset:0;background:rgba(26,40,97,.45);backdrop-filter:blur(2px);z-index:1000;display:flex;align-items:center;justify-content:center}
 .mbox{background:var(--paper);border:1px solid var(--rule);border-radius:3px;width:580px;max-width:95vw;max-height:90vh;overflow:auto;box-shadow:0 24px 64px rgba(26,40,97,.35);position:relative}
 .mbdy{padding:24px}
+.uploads-page{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:24px 26px;max-width:1180px}
+@media(max-width:640px){.uploads-page{padding:16px 14px}}
 .delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:1px 6px;border-radius:2px;font-family:'IBM Plex Mono',monospace}
 .delta.good{background:var(--good-soft);color:var(--good)}
 .delta.bad{background:var(--bad-soft);color:var(--bad)}
@@ -892,30 +895,8 @@ function cleanStaleLocationNotes(list){
 }
 
 // ── Community Hub: only Community managers shown in nav/roles ──
-const MGR={
-  Brian:   {full:'Brian Smith',      dir:'Sarah', prog:'Community', c:'#0891B2', email:'bsmith@thrivepeersupport.com'},
-  Cara:    {full:'Cara Steidley',    dir:'Sarah', prog:'Community', c:'#7C3AED', email:'csteidley@thrivepeersupport.com'},
-  John:    {full:'John Mohr',        dir:'Sarah', prog:'Community', c:'#2563EB', email:'jmohr@thrivepeersupport.com'},
-  Luke:    {full:'Luke Lenz',        dir:'Sarah', prog:'Community', c:'#3c50a0', email:'llenz@thrivepeersupport.com'},
-  // Non-community managers kept in data only for Provider Match cross-referencing
-  Rachel:  {full:'Rachel Fox',       dir:'Avril', prog:'Courts/Jail/ADC',  c:'#DC2626', email:'rfox@thrivepeersupport.com'},
-  Jessica: {full:'Jessica Cueva',    dir:'Avril', prog:'CTP / ALS',        c:'#D97706', email:'jcueva@thrivepeersupport.com'},
-  Angelica:{full:'Angelica Sharrah', dir:'Avril', prog:'Hospital',         c:'#059669', email:'asharrah@thrivepeersupport.com'},
-  Debra:   {full:'Debra West',       dir:'Debra', prog:'BH Linkage',       c:'#7C2D92', email:'dwest@thrivepeersupport.com'},
-  // UPDATED (9/11): Crisis Center full identity merge — David Begly manages it; Brandon is
-  // interim director the same lightweight way Debra directs herself for BH Linkage above.
-  // All 19 Crisis Center staff now have real entries in SDEF below (program:'Crisis Center'),
-  // replacing the old separate cc_staff/passcode system in that hub. Email corrected to
-  // dbegly@ (no middle 'e') — confirmed directly with Brandon, the earlier dbegley@ was wrong.
-  David:   {full:'David Begly',      dir:'Brandon', prog:'Crisis Center',  c:'#DB2777', email:'dbegly@thrivepeersupport.com'},
-};
-const DIR={
-  Sarah:{full:'Sarah Neff',  title:'Director, Community Services', mgrs:['Brian','Cara','John','Luke'], c:'#2C3B7E', email:'sneff@thrivepeersupport.com'},
-  Avril:{full:'Avril Chuppa',title:'Director, Health Systems',     mgrs:['Rachel','Jessica','Angelica'],c:'#2C3B7E', email:'achuppa@thrivepeersupport.com'},
-  Debra:{full:'Debra West',  title:'Manager, BH Linkage',          mgrs:[],                              c:'#7C2D92', email:'dwest@thrivepeersupport.com'},
-  // Brandon as interim director of Crisis Center (David Begly's division).
-  Brandon:{full:'Brandon Bailys', title:'VP, Clinical & Community Operations (Interim Director, Crisis Center)', mgrs:['David'], c:'#DB2777', email:'brandonb@thrivepeersupport.com'},
-};
+const MGR={}; // filled after sign-in from the shared program_leaders list (shared/thrive-leaders.js, 12/7/26)
+const DIR={}; // filled after sign-in from the shared program_leaders list (shared/thrive-leaders.js, 12/7/26)
 // UPDATED (9/11, identity/access standardization phase 1): the passcode lock below was a
 // documented, known-insecure placeholder (BUG-18) — the Supabase anon key ships in this page, so
 // anyone who opens dev tools could call the API directly regardless of the 4-digit code. This is
@@ -950,12 +931,12 @@ const dsAuthStorage = {
 const dsSb = supabase.createClient(SB_URL, SB_KEY, {auth:{storageKey:'thrive-ds-roster-auth', storage:dsAuthStorage, persistSession:true, autoRefreshToken:false, lock:async(_n,_t,fn)=>await fn()}});
 const EDIT_ALLOWLIST = ['brandonb@thrivepeersupport.com','achuppa@thrivepeersupport.com','sneff@thrivepeersupport.com'];
 function editLocked(){return !S.editUnlocked;}
-const COMMUNITY_MGRS=['Brian','Cara','John','Luke'];
+const COMMUNITY_MGRS=[]; // 12/7/26: Community managers from the shared list, filled after sign-in
 // Staff & Settings scope: all 4 program divisions, plus Crisis Center for viewing only — Crisis
 // Center records are edited in the Crisis Center hub (see CC_OWNED_MSG / isCCOwned, 9/23/26). Verified directly in each hub's own source that
 // Community, Courts, Hospital, and Linkage all read/write the SAME shared Supabase key
 // ('staff') for roster data — so an edit made here reflects everywhere immediately.
-const SETTINGS_MGRS=['Brian','Cara','John','Luke','Rachel','Jessica','Angelica','Debra','David'];
+const SETTINGS_MGRS=[]; // 12/7/26: every active manager on the shared list, filled after sign-in
 // Default billable-hours expectation per two-week pay period: 26 hrs/wk full time, 13 hrs/wk part time
 // (set by Sarah Neff, confirmed by Brandon 11/16/26; was 40/20). A person's own target, set in
 // Staff & Settings (staff.hrsTarget), replaces the default for that person.
@@ -4246,7 +4227,7 @@ function modH(){
         <div style="font-size:12px;color:#1a2861;font-weight:700;margin-bottom:6px">Preview — Hospital Outcomes</div>
         <div style="font-size:12px;color:#3e4a78;line-height:1.7">
           <div>✅ <strong>${M.prevHosp.activePRS}</strong> providers · <strong>${M.prevHosp.totalEncounters}</strong> encounters · period ${xe(M.prevHosp.period)}</div>
-          <div>Engaged: ${M.prevHosp.totalEngaged} · Arrived at destination: ${M.prevHosp.totalArrived}${M.prevHosp.totalLinkedThriveCPS!=null?' · Linked to Thrive Peer Support: '+M.prevHosp.totalLinkedThriveCPS:''} · Did not engage: ${M.prevHosp.totalDidNot}</div>
+          <div>Engaged: ${M.prevHosp.totalEngaged} · Arrived at destination: ${M.prevHosp.totalArrived}${M.prevHosp.totalLinkedThriveCPS!=null?' · Linked to Thrive Peer Recovery Services: '+M.prevHosp.totalLinkedThriveCPS:''} · Did not engage: ${M.prevHosp.totalDidNot}</div>
           ${(M.prevHosp.noOutcome||M.prevHosp.unrecognizedCount)?`<div style="color:#92400E;font-size:11px">⚠️ Data check: ${M.prevHosp.noOutcome||0} row(s) with no outcome (counted as not engaged) · ${M.prevHosp.unrecognizedCount||0} with an unrecognized status${HOSP_STRICT_ENGAGED?' (not counted as engaged)':' (counted as engaged)'}${(M.prevHosp.unrecognizedStatuses||[]).length?': '+M.prevHosp.unrecognizedStatuses.slice(0,10).map(x=>'"'+xe(x)+'"').join(', '):''}</div>`:''}
           ${M.prevHosp.excludedNotOnRoster?`<div style="color:#8089a8;font-size:11px">⚠️ ${M.prevHosp.excludedNotOnRoster} row(s) skipped — not on Hospital roster: ${M.prevHosp.excludedNames.slice(0,10).map(xe).join(', ')}${M.prevHosp.excludedNames.length>10?'…':''}</div>`:''}
         </div>
@@ -4357,6 +4338,13 @@ function modH(){
       <button class="btn-g" onclick="H.cm()">Close</button>
     </div>`;
   }
+  // 12/7/26: Enter Data is a full page (Upload Data in the sidebar), not a pop-up.
+  if(M.type==='data' && S.view==='uploads'){
+    const host=document.getElementById('uploadsPage');
+    document.getElementById('mod').innerHTML='';
+    if(host) host.innerHTML=body.replace(/<button class="btn-g" onclick="H\.cm\(\)">Close<\/button>/,'').replace('<div style="font-weight:800;font-size:15px;color:#1a2861;margin-bottom:4px">↑ Enter Period Data</div>','<h1 style="font-family:\'Fraunces\',serif;font-weight:500;font-size:26px;margin:0 0 4px;color:#1a2861">Upload Data</h1>');
+    return;
+  }
   document.getElementById('mod').innerHTML=`<div class="mbg" onclick="if(event.target===this)H.cm()"><div class="mbox"><button onclick="H.cm()" style="position:absolute;top:14px;right:18px;background:none;border:none;font-size:22px;color:#8089a8;cursor:pointer;line-height:1">✕</button><div class="mbdy">${body}</div></div></div>`;
 }
 
@@ -4369,7 +4357,9 @@ function renderHdr(){
   const finGroup={label:'Finance',items:[{id:'fin',label:'Monthly Financials',b:finIsApprover()?finPending:0,btype:'warn'}]};
   const GROUPS=FIN.finOnly ? [finGroup] : [
     {label:'Data & Staff',items:[
+      {id:'uploads',label:'Upload Data'},
       {id:'settings',label:'Staff & Settings'},
+      {id:'leaders',label:'Managers & Directors'},
       {id:'catalog',label:'Data Catalog'}
     ]}
   ].concat(finAnyRole()?[finGroup]:[]);
@@ -4377,7 +4367,7 @@ function renderHdr(){
   document.getElementById('sidebar').innerHTML=`
     <div class="brand"><div class="text"><div class="mark">Thrive</div><div class="sub">Data & Staff Hub</div></div></div>
     ${GROUPS.map(g=>`<div class="group">${g.label}</div>${g.items.map(renderItem).join('')}`).join('')}
-    <div class="footer"><strong>Data & Staff Hub</strong><br>Uploads · Org Roster<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);font-size:9px;line-height:1.4;color:#8a93c0">Confidential &amp; Proprietary<br>© ${new Date().getFullYear()} Thrive Peer Support<br>This is the ONE place data is uploaded — Community, Hospital, Courts, and Linkage all read from what's entered here.</div></div>`;
+    <div class="footer"><strong>Data & Staff Hub</strong><br>Uploads · Org Roster<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);font-size:9px;line-height:1.4;color:#8a93c0">Confidential &amp; Proprietary<br>© ${new Date().getFullYear()} Thrive Peer Recovery Services<br>This is the ONE place data is uploaded — Community, Hospital, Courts, and Linkage all read from what's entered here.</div></div>`;
   const ROLES=[
     {key:'Brandon',label:'Brandon Bailys',sub:'VP, Services',color:'#3c50a0'},
     {key:'Sarah',label:'Sarah Neff',sub:'Director, Community Services',color:'#2C3B7E'},
@@ -4385,20 +4375,102 @@ function renderHdr(){
   ];
   const currentRole=ROLES.find(r=>r.key===S.role)||ROLES[0];
   const rBtns=ROLES.map(r=>`<button class="${S.role===r.key?'active':''}" onclick="H.setR('${r.key}')"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${r.color};margin-right:8px;vertical-align:middle"></span>${r.label} <span style="color:#8089a8;font-size:11px">· ${r.sub}</span></button>`).join('');
-  const wherelabel=v==='vp'?'Community Overview':v==='sarah'?'Community Services':v==='renewals'?'Renewals':v==='tasks'?'Tasks':v==='match'?'Provider Match':v==='settings'?'Staff & Settings':v==='supervision'?'Supervision':v==='resources'?'Resources':v==='catalog'?'Data Catalog':v==='fin'?'Monthly Financials':v==='manager'?(MGR[sm]?.full||'Manager'):'Hub';
+  const wherelabel=v==='leaders'?'Managers & Directors':v==='uploads'?'Upload Data':v==='vp'?'Community Overview':v==='sarah'?'Community Services':v==='renewals'?'Renewals':v==='tasks'?'Tasks':v==='match'?'Provider Match':v==='settings'?'Staff & Settings':v==='supervision'?'Supervision':v==='resources'?'Resources':v==='catalog'?'Data Catalog':v==='fin'?'Monthly Financials':v==='manager'?(MGR[sm]?.full||'Manager'):'Hub';
   const hSrc=periodForField('hours'),cSrc=periodForField('caseload');const allDates=[hSrc,cSrc].filter(Boolean).sort();const latest=allDates[allDates.length-1]||null;/* FIX (10/29/26): was ||S.period, which showed the hard-coded 2026-04-11 default as if it were real data */function fmt(d){if(!d)return'No data imported yet';const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
   document.getElementById('hdr').innerHTML=`
     <div class="ctx"><button class="menu-btn" onclick="toggleMobileNav()" aria-label="Menu">☰</button><div class="where">${wherelabel}</div>${FIN.finOnly?'':SYNC_STATE==='live'?'<span class="pill live" title="Roster and shared data loaded from Supabase on this visit">● Live</span>':SYNC_STATE==='stale'?'<span class="pill seed" title="Couldn\'t reach Supabase — showing the copy saved in this browser. Use Refresh Staffing Data on Staff &amp; Settings.">● Not live · cached copy</span>':'<span class="pill seed" title="Loading live data from Supabase…">○ Connecting…</span>'}</div>
     <div class="meta" style="position:relative">
       <!-- "Viewing as" picker removed 11/12/26: uploads and notes are now credited to the signed-in person (account menu). -->
       ${FIN.finOnly?'':`<span title="Most recent Hours/Caseload period on file" style="font-size:11px;color:${latest?'#cdd4f0':'#f5b8b8'};font-family:'IBM Plex Mono',monospace;display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;flex-shrink:0;background:${latest?'#3cb43c':'#DC2626'}"></span>Data updated: ${fmt(latest)}</span>
-      <button class="btn-t" onclick="H.om('data')">↑ Enter Data</button>`}
+      ${S.view==='uploads'?'':`<button class="btn-t" onclick="H.nav('uploads')">↑ Upload Data</button>`}`}
       ${(window.ThriveAccount&&DS_USER)?ThriveAccount.chip():''}
     </div>`;
 }
 
+// ── MANAGERS & DIRECTORS (12/7/26) ──────────────────────────────────────────
+// The one shared list every hub reads (table program_leaders). Edited here, by org-wide staff
+// after Unlock Roster Editing. A manager's key (e.g. "Brian") is what staff records point to in
+// their `mgr` field, so an existing key can't be renamed here.
+let LEADERS_ROWS=[]; let LEADERS_ERR='';
+async function dsLoadLeaders(){
+  LEADERS_ERR='';
+  try{
+    const tok=await sbAuthToken();
+    await ThriveLeaders.fill(MGR, DIR, tok);
+    COMMUNITY_MGRS.splice(0,COMMUNITY_MGRS.length,...Object.keys(MGR).filter(k=>MGR[k].prog==='Community'));
+    SETTINGS_MGRS.splice(0,SETTINGS_MGRS.length,...Object.keys(MGR));
+    const r=await sbFetch(`${SB_URL}/rest/v1/program_leaders?select=*&order=kind.desc,sort.asc,full_name.asc`);
+    if(!r.ok) throw new Error('Couldn’t load the list ('+r.status+').');
+    LEADERS_ROWS=await r.json();
+  }catch(e){ console.warn('[leaders]',e); LEADERS_ERR=e.message||'Couldn’t load the manager list.'; }
+}
+function leadersV(){
+  const locked=editLocked();
+  const dirs=LEADERS_ROWS.filter(x=>x.kind==='director');
+  const dirOpts=(sel)=>`<option value="">—</option>`+dirs.map(d=>`<option value="${xe(d.key)}"${sel===d.key?' selected':''}>${xe(d.full_name)}</option>`).join('');
+  const cell=(x,f,w,ph)=>locked?`<span>${xe(x[f]||'—')}</span>`:`<input class="inp" style="width:${w}px;font-size:12px;padding:5px 7px" data-k="${xe(x.key)}" data-kind="${x.kind}" data-f="${f}" value="${xe(x[f]||'')}" placeholder="${ph||''}">`;
+  const row=x=>`<tr${x.active?'':' style="opacity:.55"'}>
+    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${xe(x.key)}</td>
+    <td>${cell(x,'full_name',150)}</td>
+    <td>${x.kind==='manager'?cell(x,'program',130):cell(x,'title',220)}</td>
+    <td>${x.kind==='manager'?(locked?xe((dirs.find(d=>d.key===x.director_key)||{}).full_name||'—'):`<select class="inp" style="font-size:12px;padding:5px 7px" data-k="${xe(x.key)}" data-kind="manager" data-f="director_key">${dirOpts(x.director_key)}</select>`):''}</td>
+    <td>${cell(x,'email',210)}</td>
+    <td>${locked?`<span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${xe(x.color||'#8089a8')}"></span>`:`<input type="color" data-k="${xe(x.key)}" data-kind="${x.kind}" data-f="color" value="${xe(x.color||'#8089a8')}" style="width:34px;height:26px;border:none;background:none">`}</td>
+    <td>${locked?(x.active?'Active':'Retired'):`<label style="font-size:12px"><input type="checkbox" data-k="${xe(x.key)}" data-kind="${x.kind}" data-f="active"${x.active?' checked':''}> Active</label>`}</td>
+    <td>${locked?'':`<button class="btn-n" style="font-size:11px;padding:5px 10px" onclick="leadersSave('${xe(x.key)}','${x.kind}')">Save</button>`}</td></tr>`;
+  const table=(kind,title)=>`<div class="sec-hd" style="margin-top:18px"><h3>${title}</h3><div class="rule"></div></div>
+    <div class="tbl-wrap" style="overflow-x:auto"><table class="tbl" style="min-width:900px"><thead><tr><th>Key</th><th>Name</th><th>${kind==='manager'?'Program':'Title'}</th><th>${kind==='manager'?'Director':''}</th><th>Email</th><th>Color</th><th>Status</th><th></th></tr></thead>
+    <tbody>${LEADERS_ROWS.filter(x=>x.kind===kind).map(row).join('')||'<tr><td colspan="8">None yet.</td></tr>'}</tbody></table></div>`;
+  const add=locked?'':`<div class="sec-hd" style="margin-top:22px"><h3>Add a manager or director</h3><div class="rule"></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div><label class="lbl">Type</label><select class="inp" id="ldKind"><option value="manager">Manager</option><option value="director">Director</option></select></div>
+      <div><label class="lbl">Key (first name, as staff records use it)</label><input class="inp" id="ldKey" placeholder="e.g. Maria" style="width:170px"></div>
+      <div><label class="lbl">Full name</label><input class="inp" id="ldName" style="width:170px"></div>
+      <div><label class="lbl">Program or title</label><input class="inp" id="ldProg" style="width:170px"></div>
+      <div><label class="lbl">Director (managers)</label><select class="inp" id="ldDir">${dirOpts('')}</select></div>
+      <div><label class="lbl">Email</label><input class="inp" id="ldEmail" style="width:210px"></div>
+      <button class="btn-n" onclick="leadersAdd()">Add</button>
+    </div>`;
+  return `<div style="margin-bottom:6px"><h1 style="font-family:'Fraunces',serif;font-weight:500;font-size:26px;margin:0;color:#1a2861">Managers &amp; Directors</h1>
+    <div style="font-size:13px;color:var(--ink-soft);margin-top:6px">The one list every hub uses for team names, managers, directors and colors. A change here shows in every hub the next time it loads.</div></div>
+    ${LEADERS_ERR?`<div class="awarn" style="margin:12px 0">${xe(LEADERS_ERR)}</div>`:''}
+    ${locked?'<div class="ainfo" style="margin:12px 0">View only. Use <strong>Unlock Roster Editing</strong> on Staff &amp; Settings to make changes.</div>':''}
+    ${table('director','Directors')}${table('manager','Managers')}${add}
+    <div style="font-size:12px;color:var(--muted);margin-top:14px">Retire someone instead of deleting them, so past records keep their name. A manager's key can't be changed here because staff records point to it.</div>`;
+}
+async function leadersSave(key,kind){
+  if(editLocked()){ alert('Unlock Roster Editing first.'); return; }
+  const patch={};
+  document.querySelectorAll(`[data-k="${CSS.escape(key)}"][data-kind="${kind}"]`).forEach(el=>{
+    const f=el.dataset.f; patch[f]= el.type==='checkbox' ? el.checked : (String(el.value||'').trim()||null);
+  });
+  if(patch.email) patch.email=patch.email.toLowerCase();
+  if(!patch.full_name){ alert('A name is required.'); return; }
+  const r=await sbFetch(`${SB_URL}/rest/v1/program_leaders?key=eq.${encodeURIComponent(key)}&kind=eq.${kind}`,{method:'PATCH',body:JSON.stringify(patch)});
+  if(!r.ok){ alert('Not saved: '+(await r.text())); return; }
+  const rows=await r.json(); if(!rows.length){ alert('Not saved: your account can’t change this list (org-wide only).'); return; }
+  await dsLoadLeaders(); render();
+}
+async function leadersAdd(){
+  if(editLocked()){ alert('Unlock Roster Editing first.'); return; }
+  const v=id=>String((document.getElementById(id)||{}).value||'').trim();
+  const kind=v('ldKind'), key=v('ldKey'), name=v('ldName');
+  if(!/^[A-Za-z][A-Za-z' -]{0,30}$/.test(key)){ alert('Key: a first name, letters only (e.g. Maria).'); return; }
+  if(!name){ alert('Full name is required.'); return; }
+  if(LEADERS_ROWS.some(x=>x.key===key&&x.kind===kind)){ alert('That key is already on the list.'); return; }
+  const row={key,kind,full_name:name,email:v('ldEmail').toLowerCase()||null,sort:(LEADERS_ROWS.length+1)*10};
+  if(kind==='manager'){ row.program=v('ldProg')||null; row.director_key=v('ldDir')||null; } else { row.title=v('ldProg')||null; }
+  const r=await sbFetch(`${SB_URL}/rest/v1/program_leaders`,{method:'POST',body:JSON.stringify(row)});
+  if(!r.ok){ alert('Not added: '+(await r.text())); return; }
+  await dsLoadLeaders(); render();
+}
+// 12/7/26: the upload page. Same content as the old Enter Data pop-up, at full width.
+function uploadsV(){
+  if(M.type!=='data') M={type:'data',tab:'hours',prev:null,defMgr:'',defAssignedTo:'',defAssignedBy:''};
+  return `<div id="uploadsPage" class="uploads-page"></div>`;
+}
 function renderV(){
-  const vs={vp:vpV,sarah:()=>dirV('Sarah'),manager:()=>mgrV(S.selMgr),renewals:renV,tasks:tskV,match:pmV,supervision:supV,resources:resV,settings:setV,catalog:catalogV,fin:finV};
+  const vs={leaders:leadersV,uploads:uploadsV,vp:vpV,sarah:()=>dirV('Sarah'),manager:()=>mgrV(S.selMgr),renewals:renV,tasks:tskV,match:pmV,supervision:supV,resources:resV,settings:setV,catalog:catalogV,fin:finV};
   if(FIN.finOnly) S.view='fin';
   document.getElementById('view').innerHTML=(vs[S.view]||vpV)();
   enhanceTables();
@@ -9677,11 +9749,11 @@ async function adcRunBuilder(){
 }
 
 const H={
-  nav(v,m){S.view=v;if(m)S.selMgr=m;M.type=null;sv('view',v);sv('selMgr',S.selMgr);render();},
+  nav(v,m){if(v==='uploads')return this.om('data');S.view=v;if(m)S.selMgr=m;M.type=null;sv('view',v);sv('selMgr',S.selMgr);render();},
   setR(role){S.role=role;sv('role',role);const m=document.getElementById('rm');if(m)m.style.display='none';this.nav('settings');},
   sd(dir,sel){S.dirSel[dir]=sel;sv('dirSel',S.dirSel);renderV();},
   sp(v){S.period=v;sv('pp',v);renderV();},
-  om(t,opts){if(typeof opts==='string')opts={defMgr:opts};M={type:t,tab:'hours',prev:null,defMgr:'',defAssignedTo:'',defAssignedBy:'',...(opts||{})};modH();},
+  om(t,opts){if(typeof opts==='string')opts={defMgr:opts};M={type:t,tab:'hours',prev:null,defMgr:'',defAssignedTo:'',defAssignedBy:'',...(opts||{})};if(t==='data'&&!FIN.finOnly){S.view='uploads';sv('view','uploads');render();window.scrollTo(0,0);return;}modH();},
   cm(){M.type=null;modH();},
   rT(k){S.renTier=S.renTier===k?'':k;renderV();},
   rM(v){S.renMgr=v;renderV();},
@@ -11745,6 +11817,7 @@ async function dsAfterSignIn(reviewer, finOnly){
     if(!EDIT_ALLOWLIST.includes((reviewer.email||'').toLowerCase())) dsRelock();
     else if(reviewer.name && reviewer.name!==S.editUser){ S.editUser=reviewer.name; sv('editUser',reviewer.name); }
   }
+  await dsLoadLeaders();
   dsHideGate();
   render();
   try{ await syncFromSupabase(); }catch(e){ console.warn('[dsAfterSignIn] sync failed',e); }
@@ -11801,5 +11874,6 @@ async function dsSignOut(){
 })();
 // render() runs only after sign-in now (dsAfterSignIn), so nothing is drawn behind the sign-in card.
 </script>
+<script src="https://thrive-hub.onrender.com/shared/thrive-feedback.js" data-hub="Data &amp; Staff Hub" defer></script>
 </body>
 </html>
