@@ -1,6 +1,6 @@
 # Thrive Data & Staff Hub
 
-*Updated 12/2/26.*
+*Updated 12/7/26.*
 
 A single-file app (`index.html`) that holds the shared staff roster and the central data uploads for the Thrive Tools ecosystem. It runs as a static site on Render and redeploys automatically from this repo's `main` branch.
 
@@ -120,6 +120,14 @@ The top of **Enter Data** is now a checklist of every file that still has to be 
 - **Look and feel:** standard sign-in card, account menu, and a ☰ menu on phones (the sidebar used to disappear on phones with no way to open it).
 - **Still built in (follow-up):** the `MGR`/`DIR` manager and director list (names and emails, used to label teams), `EDIT_ALLOWLIST`, and `MANAGER_STAFF` inside the Klip parser. `MANAGER_STAFF` is the fallback for attributing former staff's billing. Before removing it, confirm every former staff member is still on the roster as Inactive.
 
+## Unknown class columns on the P&L by Class (12/7/26)
+
+QuickBooks sometimes adds a class column the Comptroller's rules don't map to a division, most often **"Not specified"** (transactions booked without a class).
+
+- **All zeros:** the column is skipped and the upload goes ahead. The approval screen shows an "Empty class columns skipped" note so the Comptroller sees it.
+- **Any dollars:** the upload is blocked, and the message shows the column's income, net operating income and how many lines have amounts. Ask the Comptroller which division it belongs to, then have it reclassed in QuickBooks or add it to the rules (`FIN_DIVS`).
+- Checked 12/7/26 on the November 2026 export: "Not specified" was empty and was skipped; division and Administrative income still add up to the file total ($844,658.34). A test copy with $1,250 in "Not specified" was blocked.
+
 ## Gotchas
 
 - The roster comes only from the shared `staff` key. To add or correct someone, edit them in the app, or use a one-off migration script for bulk fixes.
@@ -132,6 +140,7 @@ The top of **Enter Data** is now a checklist of every file that still has to be 
 - The `thrive-hub` landing page (Data & Staff Hub tile)
 - The Director Hub
 - The BH Linkage Hub (Optum referral upload link)
+
 
 
 
