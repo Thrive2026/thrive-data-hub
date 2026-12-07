@@ -1445,16 +1445,30 @@ function finParseClassPL(rows, fileName){
     const h=hdr[i]; if(!h || h==='Total' || /^Total for /.test(h)) continue;
     if(totalsAt[h]!=null && totalsAt[h]>i){
       const subs={}; for(let j=i+1;j<totalsAt[h];j++) if(hdr[j]) subs[hdr[j]]=j;
-      classes[h]={col:totalsAt[h], subs}; i=totalsAt[h];
-    } else if(!(h in classes)) classes[h]={col:i, subs:{}};
+      classes[h]={col:totalsAt[h], subs, start:i}; i=totalsAt[h];
+    } else if(!(h in classes)) classes[h]={col:i, subs:{}, start:i};
   }
   const totalCol=hdr.lastIndexOf('Total');
   const need=['Administrative', ...FIN_DIVS.map(d=>d.cls)];
   const missing=need.filter(c=>!classes[c]);
   if(missing.length) throw new Error(`${fileName||'This file'} is missing class column(s): ${missing.join(', ')}.`);
-  const unknown=Object.keys(classes).filter(c=>!need.includes(c));
-  if(unknown.length) throw new Error(`${fileName||'This file'} has class column(s) the rules don't cover: ${unknown.join(', ')}. Ask the Comptroller which division they belong to before uploading.`);
   const label=r=>finTxt((rows[r]||[])[0]);
+  // A class the rules don't cover (e.g. QuickBooks' "Not specified") is skipped when every
+  // amount in its column(s) is zero. If it holds real dollars, stop and ask the Comptroller.
+  const skippedClasses=[], blocked=[];
+  Object.keys(classes).filter(c=>!need.includes(c)).forEach(c=>{
+    const {start,col}=classes[c];
+    let lines=0, inc=0, net=0, incFound=false, netFound=false;
+    for(let r=hr+1;r<rows.length;r++){
+      const name=label(r);
+      for(let j=start;j<=col;j++){ if(finNum((rows[r]||[])[j])!==0){ lines++; break; } }
+      if(!incFound && (name==='Total Income'||name==='Total for Income')){ inc=finNum((rows[r]||[])[col]); incFound=true; }
+      if(!netFound && name==='Net Operating Income'){ net=finNum((rows[r]||[])[col]); netFound=true; }
+    }
+    if(lines) blocked.push(`${c} (income ${finFmt(inc,2)}, net operating income ${finFmt(net,2)}, ${lines} line${lines===1?'':'s'} with amounts)`);
+    else { skippedClasses.push(c); delete classes[c]; }
+  });
+  if(blocked.length) throw new Error(`${fileName||'This file'} has dollars in class column(s) the rules don't cover: ${blocked.join('; ')}. Ask the Comptroller which division they belong to before uploading.`);
   const findRow=(labels,{from=hr+1,to=rows.length,last=false}={})=>{ let f=-1; for(let r=from;r<to;r++){ if(labels.includes(label(r))){ f=r; if(!last) break; } } return f; };
   const R={
     income: findRow(['Total Income','Total for Income']),
@@ -1495,7 +1509,7 @@ function finParseClassPL(rows, fileName){
   }
   const fileTotal={ income:cell(R.income,totalCol), cogs:cell(R.cogs,totalCol), exp:cell(R.exp,totalCol), noi:cell(R.noi,totalCol) };
   return { ym, label:finYmLabel(ym), title, fileName:fileName||null, byClass, misc, fileTotal,
-           hospitalsAdminFound: !!byClass.Hospitals.adminSubFound };
+           hospitalsAdminFound: !!byClass.Hospitals.adminSubFound, skippedClasses };
 }
 
 // ── P&L by Contract: read only the Comptroller's adjustment rows ──────────────
@@ -1706,7 +1720,7 @@ function finComputeMonth(cm, adjTab, oneTimeNames){
     ym:cm.ym, label:cm.label, fileName:cm.fileName,
     divisions:divs, divRev, pool, adminCogs, adminExpense, adminIncome,
     adminBook:{income:A.income, cogs:A.cogs, exp:A.exp},
-    hospitalsAdminCogs:hospAdmin, hospitalsAdminFound:cm.hospitalsAdminFound,
+    hospitalsAdminCogs:hospAdmin, hospitalsAdminFound:cm.hospitalsAdminFound, skippedClasses:cm.skippedClasses||[],
     caresource, oneTimeItems, oneTimeTotal, revAdjTotal, adjTotals, adjSource: adjTab ? {label:adjTab.label, sheet:adjTab.sheet, fileName:adjTab.fileName} : null,
     companyNet, fileTotal:cm.fileTotal, callCenters:C['Call Centers'].income,
   };
@@ -1826,6 +1840,9 @@ function finChecks(computed, priorMonth){
   const cc=computed.months.filter(m=>Math.abs(m.callCenters-FIN_CALL_CENTER_MONTHLY)>0.5);
   out.push({ id:'callcenters', kind:'info', pass:!cc.length, label:`Call Centers = ${finFmt(FIN_CALL_CENTER_MONTHLY,2)} a month (1/12 of the Cuyahoga Warmline award)`,
     detail: cc.length ? cc.map(m=>`${finYmShort(m.ym)}: ${finFmt(m.callCenters,2)}`).join('; ') : 'Matches every month.' });
+  const skipped=computed.months.filter(m=>(m.skippedClasses||[]).length);
+  if(skipped.length) out.push({ id:'skipped', kind:'info', pass:true, label:'Empty class columns skipped',
+    detail: skipped.map(m=>`${finYmShort(m.ym)}: ${m.skippedClasses.join(', ')} ($0 on every line)`).join('; ') });
   const noAdmin=computed.months.filter(m=>!m.hospitalsAdminFound);
   if(noAdmin.length) out.push({ id:'hospadmin', kind:'info', pass:false, label:'Hospitals Admin sub-class found', detail:`No Hospitals "Admin" column in ${noAdmin.map(m=>finYmShort(m.ym)).join(', ')}; nothing was removed for those months.` });
   return out;
